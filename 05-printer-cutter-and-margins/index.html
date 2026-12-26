@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>05 · Auto-Cutter, Feed Gap &amp; Margins Guide | Posiflex Ubuntu Server</title>
+  <style>
+    :root{--ink:#182438;--muted:#64748b;--line:#dbe3ec;--blue:#173b61;--blue2:#245b86;--pale:#f3f7fb;--soft:#edf4fa;--green:#16734b;--amber:#9a5b12;--codebg:#0f172a;--codefg:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1120px;margin:30px auto;padding:0 18px 60px}
+    .shell{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px}
+    nav{display:flex;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding:0 0 14px;margin-bottom:22px;font-size:14px}
+    nav a{color:#205987;text-decoration:none;font-weight:650}
+    .hero{background:var(--blue);color:#fff;border-radius:14px;padding:28px 32px}
+    .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9d9e9;font-weight:800}
+    .hero h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0}
+    .hero p{color:#e2edf7;margin:8px 0 0}
+    h2{font-size:22px;line-height:1.25;margin:30px 0 10px;color:var(--ink)}
+    p{margin:8px 0}
+    .muted{color:var(--muted)}
+    .callout{background:var(--soft);border:1px solid #d7e4f0;border-left:4px solid var(--blue2);border-radius:10px;padding:14px 18px;margin:16px 0}
+    .callout.warn{background:#fdf3e6;border-color:#f2d6b0;border-left-color:var(--amber)}
+    .callout.success{background:#eefaf3;border-color:#c6ebd6;border-left-color:var(--green)}
+    pre{background:var(--codebg);color:var(--codefg);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 16px}
+    code{background:#eef3f8;padding:2px 6px;border-radius:5px;font-size:14px}
+    pre code{background:transparent;padding:0;color:inherit}
+    table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+    th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+    th{background:#f3f7fb;color:var(--blue)}
+    .links{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    @media(max-width:760px){.shell{padding:16px}.hero{padding:22px 20px}pre{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="shell">
+      <nav>
+        <a href="../index.html">← Handbook Index</a>
+        <a href="../04-clear-chrome-cache/index.html">← 04: Clear Chrome Cache</a>
+      </nav>
+
+      <header class="hero">
+        <div class="eyebrow">Document 05 · Deep-Dive Reference</div>
+        <h1>Auto-Cutter, Feed Gap &amp; Margins</h1>
+        <p>The plain-English story of every <code>pos58.ppd</code> / <code>rastertozj</code> option so you never have to break your head months from now.</p>
+      </header>
+
+      <h2>The Final One-Line Command (Copy &amp; Paste)</h2>
+      <p>Run this anytime on a fresh setup to get clean cutting, a neat ~half-inch tear gap, and zero wasted blank paper:</p>
+      <pre><code>sudo lpadmin -p ThermalPrinter-GRAPHICS \
+  -o OptionCutter=True \
+  -o CutMedia=EndOfPage \
+  -o BlankSpace=False \
+  -o FeedWhere=AfterPage \
+  -o FeedDist=6feed21mm</code></pre>
+
+      <h2>What Every Single Option Actually Does</h2>
+      <table>
+        <thead>
+          <tr><th>Option</th><th>Default</th><th>Final Value</th><th>Plain-English Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>OptionCutter</code></td>
+            <td><code>False</code></td>
+            <td><code>True</code></td>
+            <td>Tells CUPS that this thermal printer <strong>physically has an auto-cutter blade</strong>. Without this, cut commands are ignored.</td>
+          </tr>
+          <tr>
+            <td><code>CutMedia</code></td>
+            <td><code>None</code></td>
+            <td><code>EndOfPage</code></td>
+            <td>Tells the driver <strong>when</strong> to fire the cutter blade — right at the end of every printed page.</td>
+          </tr>
+          <tr>
+            <td><code>BlankSpace</code></td>
+            <td><code>False</code></td>
+            <td><code>False</code></td>
+            <td>When <code>True</code>, prints the <strong>entire fixed page height</strong> (e.g. 65 mm) even for a 1-line receipt, wasting tons of paper. Keeping it <code>False</code> trims blank trailing space automatically.</td>
+          </tr>
+          <tr>
+            <td><code>FeedWhere</code></td>
+            <td><code>AfterJob</code></td>
+            <td><code>AfterPage</code></td>
+            <td><strong>The hidden secret!</strong> With <code>AfterJob</code>, the feed command fires <em>after</em> the <code>EndOfPage</code> cut, so there was almost zero gap before the blade! Switching to <code>AfterPage</code> feeds paper <strong>first</strong>, then cuts.</td>
+          </tr>
+          <tr>
+            <td><code>FeedDist</code></td>
+            <td><code>2feed9mm</code></td>
+            <td><code>6feed21mm</code></td>
+            <td>How many millimetres to feed before cutting. <code>21 mm</code> gives a neat ~half-inch visible margin below your last line of text. (Step sizes are 3 mm each: <code>0feed3mm</code> … <code>14feed45mm</code>.)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>The Journey: What Happened During Testing</h2>
+      <div class="callout warn">
+        <strong>Step 1 — No cut at all:</strong> Default <code>OptionCutter=False</code> and <code>CutMedia=None</code>. Once we turned both on, the auto-cutter fired cleanly.
+      </div>
+      <div class="callout warn">
+        <strong>Step 2 — Left letters clipped (<code>SU</code> missing in <code>SUGAR 1KG</code>):</strong> The CSS had <code>padding: 0</code>, so Chrome rendered text starting at <code>x = 0 mm</code> — slightly outside the print head's physical left margin. Adding <code>padding-left: 6mm</code> in <code>style.css</code> fixed it completely.
+      </div>
+      <div class="callout warn">
+        <strong>Step 3 — Huge wasted blank space:</strong> Setting <code>BlankSpace=True</code> forced the printer to feed the full 65 mm page height (<code>X48MMY65MM</code>) even for one line. Switching back to <code>BlankSpace=False</code> immediately removed the wasted paper.
+      </div>
+      <div class="callout warn">
+        <strong>Step 4 — Almost zero gap before the cut:</strong> Because <code>FeedWhere</code> defaulted to <code>AfterJob</code> instead of <code>AfterPage</code>, increasing <code>FeedDist</code> didn't move the cut line! Switching to <code>FeedWhere=AfterPage</code> with <code>FeedDist=6feed21mm</code> solved it instantly.
+      </div>
+
+      <h2>Quick CSS Rule (Keep in Your Web App)</h2>
+      <p>The matching print CSS in <code>3-inch/direct-print/style.css</code>:</p>
+      <pre><code>@media print {
+    @page { size: 80mm auto; margin: 0; }
+    #printArea {
+        display: block !important;
+        margin: 0;
+        padding: 0 2mm 4mm 6mm;
+        font-size: 21pt;
+        line-height: 1.5;
+    }
+}</code></pre>
+
+      <h2>Verify Current Settings Anytime</h2>
+      <pre><code>lpoptions -p ThermalPrinter-GRAPHICS -l | grep -E 'OptionCutter|CutMedia|BlankSpace|FeedWhere|FeedDist'</code></pre>
+
+      <div class="callout success">
+        <strong>Final verified result:</strong> Crisp <code>21pt</code> text (<code>SUGAR 1KG</code> never clipped), trimmed paper height, clean ~half-inch bottom gap, fast printing (<code>colord</code> masked), and automatic cut at the end of every receipt.
+      </div>
+
+      <div class="links">
+        <a href="../index.html">← Back to Handbook Index</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
