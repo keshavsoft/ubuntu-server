@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>02 · USB Thermal Printer (Graphics Driver) | Posiflex Ubuntu Server</title>
+  <style>
+    :root{--ink:#182438;--muted:#64748b;--line:#dbe3ec;--blue:#173b61;--blue2:#245b86;--pale:#f3f7fb;--soft:#edf4fa;--green:#16734b;--codebg:#0f172a;--codefg:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1120px;margin:30px auto;padding:0 18px 60px}
+    .shell{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px}
+    nav{display:flex;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding:0 0 14px;margin-bottom:22px;font-size:14px}
+    nav a{color:#205987;text-decoration:none;font-weight:650}
+    .hero{background:var(--blue);color:#fff;border-radius:14px;padding:28px 32px}
+    .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9d9e9;font-weight:800}
+    .hero h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0}
+    .hero p{color:#e2edf7;margin:8px 0 0}
+    h2{font-size:22px;line-height:1.25;margin:30px 0 10px;color:var(--ink)}
+    p{margin:8px 0}
+    .muted{color:var(--muted)}
+    .callout{background:var(--soft);border:1px solid #d7e4f0;border-left:4px solid var(--blue2);border-radius:10px;padding:14px 18px;margin:16px 0}
+    .callout.success{background:#eefaf3;border-color:#c6ebd6;border-left-color:var(--green)}
+    pre{background:var(--codebg);color:var(--codefg);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 16px}
+    code{background:#eef3f8;padding:2px 6px;border-radius:5px;font-size:14px}
+    pre code{background:transparent;padding:0;color:inherit}
+    table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+    th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+    th{background:#f3f7fb;color:var(--blue)}
+    .links{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    @media(max-width:760px){.shell{padding:16px}.hero{padding:22px 20px}pre{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="shell">
+      <nav>
+        <a href="../index.html">← Posiflex Ubuntu Server Handbook</a>
+        <a href="../01-ssh-passwordless/index.html">← Document 01: Passwordless SSH</a>
+      </nav>
+
+      <header class="hero">
+        <div class="eyebrow">Document 02 · Completed &amp; Verified</div>
+        <h1>USB Thermal Printer (Graphics Driver)</h1>
+        <p>Building and installing the <code>rastertozj</code> CUPS graphics filter and <code>pos58.ppd</code> on a fresh Ubuntu Server so Google Chrome, PDFs, and Unicode/Telugu pages print cleanly as raster graphics.</p>
+      </header>
+
+      <div class="callout">
+        <strong>Why graphics mode instead of <code>-m raw</code>?</strong> A raw queue only works for plain ESC/POS text. Installing the <code>rastertozj</code> filter + PPD renders web pages, PDFs, logos, and Telugu text as graphics for the thermal print head.
+      </div>
+
+      <h2>1. Detect the USB Printer</h2>
+      <pre><code>lsusb
+ls -l /dev/usb/lp*</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>Bus 001 Device 007: ID 28e9:0289 GDMicroelectronics micro-printer
+crw-rw---- 1 root lp 180, 3 Dec 26 09:40 /dev/usb/lp3</code></pre>
+
+      <h2>2. Install CUPS and Build Dependencies</h2>
+      <pre><code>sudo apt-get update -qq
+sudo apt-get install -y cups cups-client cups-bsd build-essential git libcups2-dev libcupsimage2-dev
+sudo usermod -aG lp,lpadmin keshav
+sudo systemctl enable --now cups</code></pre>
+
+      <h2>3. Clone and Compile the <code>rastertozj</code> Filter</h2>
+      <pre><code>cd ~
+git clone https://github.com/Babuperumana/pos80-thermal-printer-linux.git
+cd ~/pos80-thermal-printer-linux
+make</code></pre>
+      <p class="muted">Compiled command:</p>
+      <pre><code>cc -O2 -Wall src/rastertozj.c -o rastertozj -lcupsimage -lcups -lm -Wno-deprecated-declarations</code></pre>
+
+      <h2>4. Install the Filter and 58 mm PPD</h2>
+      <p>Use <code>ppd/pos58.ppd</code> for 58 mm paper (or <code>ppd/pos80.ppd</code> for 80 mm paper):</p>
+      <pre><code>sudo install -o root -g root -m 755 rastertozj /usr/lib/cups/filter/rastertozj
+sudo install -o root -g root -m 644 ppd/pos58.ppd /usr/share/ppd/pos58.ppd
+sudo systemctl restart cups</code></pre>
+
+      <h2>5. Find the CUPS USB URI</h2>
+      <pre><code>sudo lpinfo -v | grep -i usb</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>direct usb://GEZHI/micro-printer?serial=000000000004</code></pre>
+
+      <h2>6. Register <code>ThermalPrinter-GRAPHICS</code> and Set Default</h2>
+      <pre><code>sudo lpadmin -p ThermalPrinter-GRAPHICS -E -v 'usb://GEZHI/micro-printer?serial=000000000004' -P /usr/share/ppd/pos58.ppd
+sudo lpadmin -d ThermalPrinter-GRAPHICS
+lpstat -p -d</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>printer ThermalPrinter-GRAPHICS is idle.  enabled since Sat 26 Dec 2026 09:44:39 AM UTC
+system default destination: ThermalPrinter-GRAPHICS</code></pre>
+
+      <h2>7. Verify With a Rendered Graphics Test Print</h2>
+      <p>Send a job <strong>without</strong> <code>-o raw</code> so CUPS runs it through <code>rastertozj</code>:</p>
+      <pre><code>echo -e '=== GRAPHICS DRIVER TEST ===\nQueue: ThermalPrinter-GRAPHICS\nFilter: rastertozj (58mm)\nHost: Posiflex Ubuntu\nSTATUS: OK\n' | lp -d ThermalPrinter-GRAPHICS</code></pre>
+      <p class="muted">Command response:</p>
+      <pre><code>request id is ThermalPrinter-GRAPHICS-1 (0 file(s))</code></pre>
+
+      <div class="callout success">
+        <strong>Verified printed output on the thermal slip:</strong>
+        <pre><code>=== GRAPHICS DRIVER TEST ===
+Queue: ThermalPrinter-GRAPHICS
+Filter: rastertozj (58mm)
+Host: Posiflex Ubuntu
+STATUS: OK</code></pre>
+      </div>
+
+      <h2>Summary</h2>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Operating System</td><td>Ubuntu Server (no GUI)</td></tr>
+          <tr><td>USB Device ID</td><td><code>28e9:0289 GDMicroelectronics micro-printer</code></td></tr>
+          <tr><td>Kernel Device Node</td><td><code>/dev/usb/lp3</code></td></tr>
+          <tr><td>CUPS URI</td><td><code>usb://GEZHI/micro-printer?serial=000000000004</code></td></tr>
+          <tr><td>Graphics Filter</td><td><code>/usr/lib/cups/filter/rastertozj</code></td></tr>
+          <tr><td>PPD File</td><td><code>/usr/share/ppd/pos58.ppd</code></td></tr>
+          <tr><td>CUPS Queue Name</td><td><code>ThermalPrinter-GRAPHICS</code> (system default)</td></tr>
+          <tr><td>Test Result</td><td>Passed — graphics test slip printed cleanly</td></tr>
+        </tbody>
+      </table>
+
+      <div class="links">
+        <a href="../index.html">← Back to Handbook Index</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>01 · Passwordless SSH Setup | Posiflex Ubuntu Server</title>
+  <style>
+    :root{--ink:#182438;--muted:#64748b;--line:#dbe3ec;--blue:#173b61;--blue2:#245b86;--pale:#f3f7fb;--soft:#edf4fa;--green:#16734b;--amber:#9a5b12;--codebg:#0f172a;--codefg:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1120px;margin:30px auto;padding:0 18px 60px}
+    .shell{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px}
+    nav{display:flex;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding:0 0 14px;margin-bottom:22px;font-size:14px}
+    nav a{color:#205987;text-decoration:none;font-weight:650}
+    .hero{background:var(--blue);color:#fff;border-radius:14px;padding:28px 32px}
+    .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9d9e9;font-weight:800}
+    .hero h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0}
+    .hero p{color:#e2edf7;margin:8px 0 0}
+    h2{font-size:22px;line-height:1.25;margin:30px 0 10px;color:var(--ink)}
+    p{margin:8px 0}
+    .muted{color:var(--muted)}
+    .callout{background:var(--soft);border:1px solid #d7e4f0;border-left:4px solid var(--blue2);border-radius:10px;padding:14px 18px;margin:16px 0}
+    .callout.warn{background:#fdf3e6;border-color:#f2d6b0;border-left-color:var(--amber)}
+    pre{background:var(--codebg);color:var(--codefg);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 16px}
+    code{background:#eef3f8;padding:2px 6px;border-radius:5px;font-size:14px}
+    pre code{background:transparent;padding:0;color:inherit}
+    .links{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    @media(max-width:760px){.shell{padding:16px}.hero{padding:22px 20px}pre{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="shell">
+      <nav>
+        <a href="../index.html">← Posiflex Ubuntu Server Handbook</a>
+        <a href="../02-thermal-printer-graphics/index.html">Next: Thermal Printer (Graphics) →</a>
+      </nav>
+
+      <header class="hero">
+        <div class="eyebrow">Document 01 · Remote Access</div>
+        <h1>Passwordless SSH &amp; Host Key Reset</h1>
+        <p>How to clear the stale SSH host key after reformatting Ubuntu Server, copy your ED25519 SSH key from Windows PowerShell, and remove the password prompt for fast remote setup.</p>
+      </header>
+
+      <h2>1. Fix "REMOTE HOST IDENTIFICATION HAS CHANGED" After Reformat</h2>
+      <p>Whenever Ubuntu Server is freshly formatted on the same IP address (<code>192.168.68.113</code>), SSH generates a new host key. Remove the old cached entry in Windows PowerShell:</p>
+      <pre><code>ssh-keygen -R 192.168.68.113</code></pre>
+
+      <h2>2. Generate an ED25519 SSH Key (One-Time, If Not Already Created)</h2>
+      <p>Run this in Windows PowerShell and press <strong>Enter</strong> twice when asked for a passphrase (leaving it empty):</p>
+      <pre><code>ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\id_ed25519"</code></pre>
+      <div class="callout warn">
+        <strong>PowerShell tip:</strong> Avoid passing <code>-N '""'</code> in PowerShell — it sets a literal two-quote passphrase instead of an empty one. Just run without <code>-N</code> and press Enter twice.
+      </div>
+
+      <h2>3. Copy Your Public Key to Ubuntu Server</h2>
+      <p>Type <code>yes</code> if asked to trust the new host fingerprint, then enter your Ubuntu password once:</p>
+      <pre><code>type "$env:USERPROFILE\.ssh\id_ed25519.pub" | ssh keshav@192.168.68.113 "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"</code></pre>
+
+      <h2>4. Verify Passwordless Login</h2>
+      <pre><code>ssh -o BatchMode=yes keshav@192.168.68.113 "echo SSH_OK"</code></pre>
+      <p class="muted">Expected output: <code>SSH_OK</code> (with no password prompt).</p>
+
+      <h2>5. Optional: Temporary Passwordless <code>sudo</code> During Setup</h2>
+      <p>On the Ubuntu Server SSH tab, run these two short single-line commands:</p>
+      <pre><code>sudo sh -c 'echo "keshav ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/keshav-temp'
+sudo chmod 440 /etc/sudoers.d/keshav-temp</code></pre>
+      <p>When setup is completely finished, you can remove it anytime with:</p>
+      <pre><code>sudo rm /etc/sudoers.d/keshav-temp</code></pre>
+
+      <div class="links">
+        <a href="../index.html">← Handbook Index</a> ·
+        <a href="../02-thermal-printer-graphics/index.html">Document 02: Graphics Thermal Printer Driver →</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

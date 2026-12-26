@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Posiflex Ubuntu Kiosk Handbook | KeshavSoft</title>
+  <title>Posiflex Ubuntu Server Kiosk Handbook | KeshavSoft</title>
   <style>
-    :root{--ink:#182438;--muted:#64748b;--line:#dbe3ec;--blue:#173b61;--blue2:#245b86;--pale:#f3f7fb;--soft:#edf4fa;--green:#16734b;--amber:#9a5b12;--red:#9b3b3b}
+    :root{--ink:#182438;--muted:#64748b;--line:#dbe3ec;--blue:#173b61;--blue2:#245b86;--pale:#f3f7fb;--soft:#edf4fa;--green:#16734b;--amber:#9a5b12}
     *{box-sizing:border-box}
     body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
     main{max-width:1120px;margin:30px auto;padding:0 18px 60px}
@@ -28,7 +28,6 @@
     .tag.done{color:var(--green);background:#e7f6ee}
     .tag.next{color:var(--amber);background:#fdf3e6}
     .links{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
-    a{color:#205987}
     code{background:#eef3f8;padding:2px 6px;border-radius:5px;font-size:14px}
     @media(max-width:760px){.shell{padding:16px}.hero{padding:25px 22px}.grid{grid-template-columns:1fr}}
   </style>
@@ -39,49 +38,47 @@
       <header class="hero">
         <div class="eyebrow">KeshavSoft · Ubuntu Server Deployment Handbook</div>
         <h1>Posiflex All-in-One Kiosk</h1>
-        <p>A phase-wise guide to configuring an Ubuntu Server (no GUI) Posiflex all-in-one desktop with a USB thermal printer, capacitive touchscreen, and minimal Cage + Chrome kiosk UI.</p>
+        <p>Step-by-step documentation for setting up a fresh Ubuntu Server (no GUI) Posiflex all-in-one desktop with passwordless SSH, a graphics-mode USB thermal printer, touchscreen, and minimal Cage + Chrome kiosk UI.</p>
       </header>
 
-      <p class="lead"><strong>Objective:</strong> Start from a clean <strong>Ubuntu Server (without GUI)</strong> install on the Posiflex all-in-one desktop and build it up step by step — USB thermal printer first, then touchscreen, then minimal <code>cage</code> + Google Chrome kiosk mode with web printing.</p>
+      <p class="lead"><strong>Objective:</strong> Start from a freshly formatted <strong>Ubuntu Server (without GUI)</strong> on the Posiflex all-in-one desktop and document each verified phase so it can be reproduced cleanly anytime.</p>
 
       <h2>Deployment Phases</h2>
-      <p class="muted">Follow each phase in order. Every completed phase records the exact commands run and the verified output.</p>
-
       <div class="grid">
-        <a class="card" href="01-thermal-printer/index.html" style="text-decoration:none;color:inherit">
-          <span class="tag done">PHASE 01 · DONE</span>
-          <h3>USB Thermal Printer (CUPS)</h3>
-          <p>Detect the <code>GDMicroelectronics micro-printer</code> (<code>28e9:0289</code>), install CUPS, register <code>ThermalPrinter</code> as the default queue, and verify with a printed test slip.</p>
+        <a class="card" href="01-ssh-passwordless/index.html" style="text-decoration:none;color:inherit">
+          <span class="tag done">DOCUMENT 01 · DONE</span>
+          <h3>Passwordless SSH &amp; Host Key Reset</h3>
+          <p>Remove the old host key after reformatting, copy your ED25519 SSH key from Windows PowerShell, and enable temporary passwordless <code>sudo</code> for fast setup.</p>
+        </a>
+
+        <a class="card" href="02-thermal-printer-graphics/index.html" style="text-decoration:none;color:inherit">
+          <span class="tag done">DOCUMENT 02 · DONE</span>
+          <h3>USB Thermal Printer (Graphics Driver)</h3>
+          <p>Install CUPS and build headers, compile <code>rastertozj</code>, install <code>pos58.ppd</code>, create <code>ThermalPrinter-GRAPHICS</code>, and verify with a rendered test slip.</p>
         </a>
 
         <div class="card planned">
-          <span class="tag next">PHASE 02 · PLANNED</span>
-          <h3>Touchscreen Verification</h3>
-          <p>Verify the built-in <code>eGalaxTouch</code> capacitive touchscreen (<code>0eef:c000</code>) and calibrate input mapping under Wayland.</p>
-        </div>
-
-        <div class="card planned">
           <span class="tag next">PHASE 03 · PLANNED</span>
-          <h3>Cage + Chrome Kiosk</h3>
-          <p>Install <code>cage</code> (minimal Wayland kiosk compositor) and Google Chrome/Chromium to boot straight into the target web app with touch support.</p>
+          <h3>Touchscreen Verification</h3>
+          <p>Verify the built-in <code>eGalaxTouch</code> capacitive touchscreen (<code>0eef:c000</code>) and input mapping under Wayland.</p>
         </div>
 
         <div class="card planned">
           <span class="tag next">PHASE 04 · PLANNED</span>
-          <h3>Browser Printing &amp; Maintenance</h3>
-          <p>Configure raster/silent kiosk printing from the browser to the USB thermal printer and document verification/recovery steps.</p>
+          <h3>Cage + Chrome Kiosk</h3>
+          <p>Install <code>cage</code> and Google Chrome/Chromium to boot straight into the target web app with touch and thermal printing support.</p>
         </div>
       </div>
 
       <div class="callout">
-        <strong>Detected hardware on Posiflex Ubuntu Server:</strong>
-        Host: <code>keshav</code> ·
-        Touchscreen: <code>eGalaxTouch EXC3188 (0eef:c000)</code> ·
-        USB Thermal Printer: <code>GDMicroelectronics micro-printer (28e9:0289)</code> at <code>/dev/usb/lp3</code>.
+        <strong>Verified hardware:</strong>
+        Host: <code>keshav@192.168.68.113</code> ·
+        USB Thermal Printer: <code>GDMicroelectronics micro-printer (28e9:0289)</code> at <code>/dev/usb/lp3</code> ·
+        Queue: <code>ThermalPrinter-GRAPHICS</code> (<code>rastertozj</code> + <code>pos58.ppd</code>).
       </div>
 
       <div class="links">
-        Standalone HTML documentation for the Ubuntu Posiflex stream (separate from <code>pi-os</code>).
+        Standalone HTML documentation in <code>ubuntu-server/</code> (separate from <code>pi-os</code>).
       </div>
     </div>
   </main>
