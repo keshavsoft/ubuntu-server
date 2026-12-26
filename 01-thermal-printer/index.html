@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Phase 01: USB Thermal Printer | Posiflex Ubuntu Handbook</title>
+  <style>
+    :root{--ink:#182438;--muted:#64748b;--line:#dbe3ec;--blue:#173b61;--blue2:#245b86;--pale:#f3f7fb;--soft:#edf4fa;--green:#16734b;--amber:#9a5b12;--codebg:#0f172a;--codefg:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1120px;margin:30px auto;padding:0 18px 60px}
+    .shell{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px}
+    nav{display:flex;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding:0 0 14px;margin-bottom:22px;font-size:14px}
+    nav a{color:#205987;text-decoration:none;font-weight:650}
+    .hero{background:var(--blue);color:#fff;border-radius:14px;padding:28px 32px}
+    .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9d9e9;font-weight:800}
+    .hero h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0}
+    .hero p{color:#e2edf7;margin:8px 0 0}
+    h2{font-size:22px;line-height:1.25;margin:30px 0 10px;color:var(--ink)}
+    p{margin:8px 0}
+    .muted{color:var(--muted)}
+    .callout{background:var(--soft);border:1px solid #d7e4f0;border-left:4px solid var(--blue2);border-radius:10px;padding:14px 18px;margin:16px 0}
+    .callout.success{background:#eefaf3;border-color:#c6ebd6;border-left-color:var(--green)}
+    pre{background:var(--codebg);color:var(--codefg);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 16px}
+    code{background:#eef3f8;padding:2px 6px;border-radius:5px;font-size:14px}
+    pre code{background:transparent;padding:0;color:inherit}
+    table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+    th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+    th{background:#f3f7fb;color:var(--blue)}
+    .links{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    @media(max-width:760px){.shell{padding:16px}.hero{padding:22px 20px}pre{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="shell">
+      <nav>
+        <a href="../index.html">← Posiflex Ubuntu Handbook</a>
+        <span class="muted">Phase 01 · USB Thermal Printer</span>
+      </nav>
+
+      <header class="hero">
+        <div class="eyebrow">Phase 01 · Completed</div>
+        <h1>USB Thermal Printer Setup (CUPS)</h1>
+        <p>Installing CUPS on Ubuntu Server (without GUI), detecting the USB thermal printer, adding it as the default printer, and verifying with a physical test slip.</p>
+      </header>
+
+      <div class="callout">
+        <strong>Starting point:</strong> Ubuntu Server (no GUI) on the Posiflex all-in-one desktop, with the USB thermal printer plugged in and powered on.
+      </div>
+
+      <h2>1. Detect the USB Printer</h2>
+      <p>Check that Ubuntu sees the printer over USB and creates a <code>/dev/usb/lp*</code> device node:</p>
+      <pre><code>lsusb
+ls -l /dev/usb/lp*</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>Bus 001 Device 007: ID 28e9:0289 GDMicroelectronics micro-printer
+crw-rw---- 1 root lp 180, 3 Dec 26 08:33 /dev/usb/lp3</code></pre>
+
+      <h2>2. Install CUPS and Printer Utilities</h2>
+      <p>Install CUPS, command-line printing tools, and standard printer drivers:</p>
+      <pre><code>sudo apt-get update -qq
+sudo apt-get install -y cups cups-client cups-bsd printer-driver-all</code></pre>
+
+      <h2>3. Grant Printer Permissions and Enable CUPS</h2>
+      <p>Add the local user (<code>keshav</code>) to the <code>lp</code> and <code>lpadmin</code> groups, then enable and start the CUPS service:</p>
+      <pre><code>sudo usermod -aG lp,lpadmin keshav
+sudo systemctl enable --now cups</code></pre>
+
+      <h2>4. Find the CUPS USB Device URI</h2>
+      <p>List the USB printer URI reported by CUPS:</p>
+      <pre><code>sudo lpinfo -v | grep -i usb</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>direct usb://GEZHI/micro-printer?serial=000000000004</code></pre>
+
+      <h2>5. Register the Printer and Set as Default</h2>
+      <p>Create a CUPS queue named <code>ThermalPrinter</code> using the detected URI, enable it, and set it as the system default:</p>
+      <pre><code>sudo lpadmin -p ThermalPrinter -E -v 'usb://GEZHI/micro-printer?serial=000000000004' -m raw
+sudo lpadmin -d ThermalPrinter
+lpstat -p -d</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>printer ThermalPrinter is idle.  enabled since Sat 26 Dec 2026 08:37:20 AM UTC
+system default destination: ThermalPrinter</code></pre>
+      <div class="callout">
+        <strong>Note on <code>-m raw</code>:</strong> A raw queue is ideal for direct ESC/POS text verification. Later, in Phase 04 (browser printing from Google Chrome), a raster PPD driver should be used so PDFs and web pages render properly on the thermal roll.
+      </div>
+
+      <h2>6. Send a Test Print</h2>
+      <p>Send a simple raw text slip to verify physical printing:</p>
+      <pre><code>echo -e '\n=== TEST PRINT OK ===\nPrinter: ThermalPrinter\nHost: Posiflex Ubuntu\n\n\n\n' | lp -d ThermalPrinter -o raw</code></pre>
+      <p class="muted">Command response:</p>
+      <pre><code>request id is ThermalPrinter-1 (0 file(s))</code></pre>
+
+      <div class="callout success">
+        <strong>Verified printed output on the thermal slip:</strong>
+        <pre><code>=== TEST PRINT OK ===
+Printer: ThermalPrinter
+Host: Posiflex Ubuntu</code></pre>
+      </div>
+
+      <h2>Summary</h2>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Operating System</td><td>Ubuntu Server (no GUI)</td></tr>
+          <tr><td>USB Device ID</td><td><code>28e9:0289 GDMicroelectronics micro-printer</code></td></tr>
+          <tr><td>Kernel Device Node</td><td><code>/dev/usb/lp3</code></td></tr>
+          <tr><td>CUPS URI</td><td><code>usb://GEZHI/micro-printer?serial=000000000004</code></td></tr>
+          <tr><td>CUPS Printer Name</td><td><code>ThermalPrinter</code> (system default, raw queue)</td></tr>
+          <tr><td>Test Result</td><td>Passed — test slip printed cleanly</td></tr>
+        </tbody>
+      </table>
+
+      <div class="links">
+        <a href="../index.html">← Back to Handbook Index</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
