@@ -49,7 +49,7 @@
         <strong>Lesson 1 — Raw vs Graphics:</strong> Initially we tested with <code>-m raw</code>, which printed plain ESC/POS text fine. However, browsers like Google Chrome send rendered PDFs/graphics (and Unicode/Telugu needs graphics rendering), so we switched to the compiled <code>rastertozj</code> filter with <code>pos58.ppd</code>.
       </div>
       <div class="callout warn">
-        <strong>Lesson 2 — Why the Auto-Cutter Didn't Fire:</strong> In <code>pos58.ppd</code>, both <code>OptionCutter=False</code> and <code>CutMedia=None</code> are disabled by default. Turning them on with a 15 mm feed margin made every receipt cut cleanly.
+        <strong>Lesson 2 — Why the Auto-Cutter &amp; End Gap Didn't Fire:</strong> In <code>pos58.ppd</code>, <code>OptionCutter=False</code>, <code>CutMedia=None</code>, and <code>BlankSpace=False</code> are set by default — so the printer didn't cut and stripped trailing blank space. Enabling <code>OptionCutter=True</code>, <code>CutMedia=EndOfPage</code>, <code>BlankSpace=True</code>, and <code>FeedDist=6feed21mm</code> (21 mm) made every receipt leave a clean gap and cut properly.
       </div>
       <div class="callout warn">
         <strong>Lesson 3 — Why Prints Were Taking ~30 Seconds (The <code>colord</code> Bug):</strong> Checking <code>/var/log/cups/error_log</code> caught CUPS hanging on D-Bus waiting for <code>colord</code>:
@@ -87,7 +87,8 @@ sudo lpadmin -p ThermalPrinter-GRAPHICS -E \
   -P /usr/share/ppd/pos58.ppd \
   -o OptionCutter=True \
   -o CutMedia=EndOfPage \
-  -o FeedDist=4feed15mm
+  -o BlankSpace=True \
+  -o FeedDist=6feed21mm
 sudo lpadmin -d ThermalPrinter-GRAPHICS</code></pre>
 
       <h2>5. Mask <code>colord</code> to Eliminate the 30-Second Delay</h2>

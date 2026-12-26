@@ -63,6 +63,12 @@
           <h3>Touchscreen, Cage &amp; Chrome Kiosk</h3>
           <p>Verifying <code>eGalaxTouch</code>, installing <code>cage</code> + <code>seatd</code> + Google Chrome, enabling silent <code>--kiosk-printing</code>, and auto-booting your live URL.</p>
         </a>
+
+        <a class="card" href="04-clear-chrome-cache/index.html">
+          <span class="tag">04 · DONE</span>
+          <h3>Clear Chrome Kiosk Cache</h3>
+          <p>Force-reload updates (<code>Ctrl+Shift+R</code>), wipe Chrome's cache folders over SSH, and use <code>?v=3</code> cache-busting query strings.</p>
+        </a>
       </div>
 
       <h2>Final Architecture at a Glance</h2>
@@ -75,7 +81,7 @@
           <tr><td>Touchscreen</td><td><code>eGalax Inc. eGalaxTouch P80H60</code> (<code>0eef:c000</code>) → <code>/dev/input/event4</code></td></tr>
           <tr><td>Thermal Printer</td><td><code>GDMicroelectronics micro-printer</code> (<code>28e9:0289</code>) → <code>/dev/usb/lp3</code></td></tr>
           <tr><td>Graphics Driver</td><td><code>/usr/lib/cups/filter/rastertozj</code> + <code>/usr/share/ppd/pos58.ppd</code></td></tr>
-          <tr><td>CUPS Queue</td><td><code>ThermalPrinter-GRAPHICS</code> (default) · <code>OptionCutter=True</code> · <code>CutMedia=EndOfPage</code> · <code>FeedDist=4feed15mm</code></td></tr>
+          <tr><td>CUPS Queue</td><td><code>ThermalPrinter-GRAPHICS</code> (default) · <code>OptionCutter=True</code> · <code>CutMedia=EndOfPage</code> · <code>BlankSpace=True</code> · <code>FeedDist=6feed21mm</code></td></tr>
           <tr><td>Speed Fix</td><td><code>sudo systemctl mask colord</code> (eliminated ~25–30s D-Bus timeout)</td></tr>
           <tr><td>Kiosk Stack</td><td><code>cage</code> + <code>seatd</code> + <code>google-chrome</code> (<code>--kiosk --kiosk-printing --ozone-platform=wayland</code>)</td></tr>
           <tr><td>Live Startup URL</td><td><code>https://keshavsoft.github.io/speech-to-text/</code> (auto-started on <code>tty1</code>)</td></tr>
