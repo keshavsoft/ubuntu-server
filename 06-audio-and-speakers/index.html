@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>06 · Audio &amp; Built-in Speakers | Posiflex Ubuntu Server</title>
+  <style>
+    :root{--ink:#182438;--muted:#64748b;--line:#dbe3ec;--blue:#173b61;--blue2:#245b86;--pale:#f3f7fb;--soft:#edf4fa;--green:#16734b;--codebg:#0f172a;--codefg:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1120px;margin:30px auto;padding:0 18px 60px}
+    .shell{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px}
+    nav{display:flex;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding:0 0 14px;margin-bottom:22px;font-size:14px}
+    nav a{color:#205987;text-decoration:none;font-weight:650}
+    .hero{background:var(--blue);color:#fff;border-radius:14px;padding:28px 32px}
+    .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9d9e9;font-weight:800}
+    .hero h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0}
+    .hero p{color:#e2edf7;margin:8px 0 0}
+    h2{font-size:22px;line-height:1.25;margin:30px 0 10px;color:var(--ink)}
+    p{margin:8px 0}
+    .callout{background:var(--soft);border:1px solid #d7e4f0;border-left:4px solid var(--blue2);border-radius:10px;padding:14px 18px;margin:16px 0}
+    .callout.success{background:#eefaf3;border-color:#c6ebd6;border-left-color:var(--green)}
+    pre{background:var(--codebg);color:var(--codefg);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 16px}
+    code{background:#eef3f8;padding:2px 6px;border-radius:5px;font-size:14px}
+    pre code{background:transparent;padding:0;color:inherit}
+    .links{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    @media(max-width:760px){.shell{padding:16px}.hero{padding:22px 20px}pre{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="shell">
+      <nav>
+        <a href="../index.html">← Handbook Index</a>
+        <a href="../05-printer-cutter-and-margins/index.html">← 05: Auto-Cutter &amp; Margins</a>
+      </nav>
+
+      <header class="hero">
+        <div class="eyebrow">Document 06 · Audio &amp; Microphone</div>
+        <h1>Built-in Speakers &amp; Audio Setup</h1>
+        <p>Enabling the Posiflex onboard <code>HDA Intel PCH / Realtek ALC269VC</code> speakers on Ubuntu Server (no GUI) and saving levels across reboots.</p>
+      </header>
+
+      <h2>1. Install Audio Stack</h2>
+      <pre><code>sudo apt-get update -qq
+sudo apt-get install -y alsa-utils pipewire pipewire-pulse wireplumber
+sudo usermod -aG audio keshav</code></pre>
+
+      <h2>2. Unmute Speakers &amp; Disable Auto-Mute Mode</h2>
+      <p>On the first test, no sound was heard until <strong><code>Auto-Mute Mode</code></strong> was disabled and <strong><code>PCM / Master / Speaker</code></strong> were set to 100%:</p>
+      <pre><code>amixer -c 0 sset PCM 100% unmute
+amixer -c 0 sset Master 100% unmute
+amixer -c 0 sset Speaker 100% unmute
+amixer -c 0 sset 'Auto-Mute Mode' Disabled
+sudo alsactl store</code></pre>
+
+      <h2>3. Test the Built-in Speakers</h2>
+      <pre><code>speaker-test -D plughw:0,0 -c 2 -t sine -f 600 -l 1</code></pre>
+
+      <div class="callout success">
+        <strong>Verified result:</strong> Clear audio plays from the built-in Posiflex speakers, and <code>sudo alsactl store</code> saves the mixer state across reboots.
+      </div>
+
+      <div class="callout">
+        <strong>Microphone tip for Speech-to-Text:</strong> Capture is detected on <code>ALC269VC Analog</code> (<code>card 0, device 0</code>), so a 3.5 mm mic works if your unit exposes a Mic-In jack. For a POS kiosk, a <strong>USB microphone</strong> (e.g. a small USB table/conference mic) is recommended for cleaner voice pickup and plug-and-play Chrome support.
+      </div>
+
+      <div class="links">
+        <a href="../index.html">← Back to Handbook Index</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
