@@ -81,6 +81,12 @@
           <h3>Audio &amp; Built-in Speakers</h3>
           <p>Installing <code>alsa-utils</code> + <code>pipewire</code>, disabling <code>Auto-Mute Mode</code>, saving levels with <code>alsactl store</code>, and mic tips.</p>
         </a>
+
+        <a class="card" href="07-usb-microphone/index.html">
+          <span class="tag">07 · DONE</span>
+          <h3>USB Microphone Setup</h3>
+          <p>Detecting the <code>PCM2902</code> USB mic, locking it as the persistent WirePlumber default source, <code>keshav.local</code> SSH tip, and <code>getty@tty1</code> refresh.</p>
+        </a>
       </div>
 
       <h2>Final Architecture at a Glance</h2>
@@ -89,8 +95,9 @@
           <tr><th>Layer</th><th>Verified Value / Setting</th></tr>
         </thead>
         <tbody>
-          <tr><td>OS &amp; Host</td><td>Ubuntu Server 26.04.1 LTS (<code>x86_64</code>) · <code>keshav@192.168.68.113</code></td></tr>
+          <tr><td>OS &amp; Host</td><td>Ubuntu Server 26.04.1 LTS (<code>x86_64</code>) · <code>keshav@keshav.local</code> (DHCP: <code>192.168.68.112</code>)</td></tr>
           <tr><td>Touchscreen</td><td><code>eGalax Inc. eGalaxTouch P80H60</code> (<code>0eef:c000</code>) → <code>/dev/input/event4</code></td></tr>
+          <tr><td>USB Microphone</td><td><code>Texas Instruments PCM2902 Audio Codec</code> (<code>08bb:2902</code>) → default WirePlumber source</td></tr>
           <tr><td>Thermal Printer</td><td><code>GDMicroelectronics micro-printer</code> (<code>28e9:0289</code>) → <code>/dev/usb/lp3</code></td></tr>
           <tr><td>Graphics Driver</td><td><code>/usr/lib/cups/filter/rastertozj</code> + <code>/usr/share/ppd/pos58.ppd</code></td></tr>
           <tr><td>CUPS Queue</td><td><code>ThermalPrinter-GRAPHICS</code> (default) · <code>OptionCutter=True</code> · <code>CutMedia=EndOfPage</code> · <code>BlankSpace=False</code> · <code>FeedWhere=AfterPage</code> · <code>FeedDist=6feed21mm</code></td></tr>

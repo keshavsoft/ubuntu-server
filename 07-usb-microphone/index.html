@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>07 · USB Microphone Setup | Posiflex Ubuntu Server</title>
+  <style>
+    :root{--ink:#182438;--muted:#64748b;--line:#dbe3ec;--blue:#173b61;--blue2:#245b86;--pale:#f3f7fb;--soft:#edf4fa;--green:#16734b;--amber:#9a5b12;--codebg:#0f172a;--codefg:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1120px;margin:30px auto;padding:0 18px 60px}
+    .shell{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px}
+    nav{display:flex;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding:0 0 14px;margin-bottom:22px;font-size:14px}
+    nav a{color:#205987;text-decoration:none;font-weight:650}
+    .hero{background:var(--blue);color:#fff;border-radius:14px;padding:28px 32px}
+    .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9d9e9;font-weight:800}
+    .hero h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0}
+    .hero p{color:#e2edf7;margin:8px 0 0}
+    h2{font-size:22px;line-height:1.25;margin:30px 0 10px;color:var(--ink)}
+    p{margin:8px 0}
+    .muted{color:var(--muted)}
+    .callout{background:var(--soft);border:1px solid #d7e4f0;border-left:4px solid var(--blue2);border-radius:10px;padding:14px 18px;margin:16px 0}
+    .callout.warn{background:#fdf3e6;border-color:#f2d6b0;border-left-color:var(--amber)}
+    .callout.success{background:#eefaf3;border-color:#c6ebd6;border-left-color:var(--green)}
+    pre{background:var(--codebg);color:var(--codefg);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 16px}
+    code{background:#eef3f8;padding:2px 6px;border-radius:5px;font-size:14px}
+    pre code{background:transparent;padding:0;color:inherit}
+    table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+    th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+    th{background:#f3f7fb;color:var(--blue)}
+    .links{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    @media(max-width:760px){.shell{padding:16px}.hero{padding:22px 20px}pre{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="shell">
+      <nav>
+        <a href="../index.html">← Handbook Index</a>
+        <a href="../06-audio-and-speakers/index.html">← 06: Audio &amp; Speakers</a>
+      </nav>
+
+      <header class="hero">
+        <div class="eyebrow">Document 07 · Voice Input</div>
+        <h1>USB Microphone Setup &amp; Persistence</h1>
+        <p>Connecting a plug-and-play USB microphone on Ubuntu Server 26.04 LTS, locking it in as the permanent default source in PipeWire/WirePlumber, and verifying it with Google Chrome kiosk mode.</p>
+      </header>
+
+      <div class="callout">
+        <strong>Prerequisites:</strong> Complete <a href="../06-audio-and-speakers/index.html">Document 06 (Audio &amp; Built-in Speakers)</a> first so <code>alsa-utils</code>, <code>pipewire</code>, <code>pipewire-pulse</code>, and <code>wireplumber</code> are already installed and user <code>keshav</code> is in the <code>audio</code> group.
+      </div>
+
+      <h2>1. Connect via SSH (mDNS Tip)</h2>
+      <p>DHCP can change the Posiflex's IP address across sessions (it moved from <code>192.168.68.113</code> to <code>192.168.68.112</code>). Use the mDNS hostname so SSH works regardless of IP:</p>
+      <pre><code>ssh keshav@keshav.local</code></pre>
+
+      <h2>2. Detect the USB Microphone</h2>
+      <p>Plug the USB mic into a USB port on the Posiflex, switch it ON, and verify both USB and ALSA detect it:</p>
+      <pre><code>lsusb
+arecord -l</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>Bus 001 Device 009: ID 08bb:2902 Texas Instruments PCM2902 Audio Codec
+
+card 0: PCH [HDA Intel PCH], device 0: ALC269VC Analog [ALC269VC Analog]
+card 1: Device [USB PnP Sound Device], device 0: USB Audio [USB Audio]</code></pre>
+      <p class="muted">Because this device is capture-only (not listed in <code>aplay -l</code>), the built-in Posiflex speakers stay untouched as the default audio output.</p>
+
+      <h2>3. Check PipeWire / WirePlumber Status</h2>
+      <p>Inspect the active audio sources and confirm Google Chrome is connected to PipeWire (set <code>XDG_RUNTIME_DIR</code> when running over SSH):</p>
+      <pre><code>env XDG_RUNTIME_DIR=/run/user/1000 wpctl status</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>Clients:
+    55. Google Chrome input
+Audio
+ ├─ Sinks:
+ │  *   52. Built-in Audio Analog Stereo        [vol: 0.40]
+ ├─ Sources:
+ │      53. Built-in Audio Analog Stereo        [vol: 1.00]
+ │  *   57. PCM2902 Audio Codec Analog Mono     [vol: 1.00]</code></pre>
+
+      <h2>4. Check ALSA Capture Gain &amp; Auto Gain Control</h2>
+      <pre><code>amixer -c 1</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>Simple mixer control 'Mic',0
+  Mono: Capture 16 [100%] [23.81dB] [on]
+Simple mixer control 'Auto Gain Control',0
+  Mono: Playback [on]</code></pre>
+
+      <h2>5. Lock the USB Mic as the Permanent Default Source</h2>
+      <p>Replace <code>57</code> with the node ID shown next to <code>PCM2902 Audio Codec Analog Mono</code> in your <code>wpctl status</code> output:</p>
+      <pre><code>env XDG_RUNTIME_DIR=/run/user/1000 wpctl set-default 57
+env XDG_RUNTIME_DIR=/run/user/1000 wpctl set-mute 57 0
+env XDG_RUNTIME_DIR=/run/user/1000 wpctl set-volume 57 1.0
+env XDG_RUNTIME_DIR=/run/user/1000 wpctl status | tail -n 10</code></pre>
+      <p class="muted">Confirm it is saved under <code>Settings → Default Configured Devices</code>:</p>
+      <pre><code>Settings
+ └─ Default Configured Devices:
+         1. Audio/Source  alsa_input.usb-C-Media_Electronics_Inc._USB_PnP_Sound_Device-00.analog-mono</code></pre>
+
+      <h2>Lessons &amp; Quick Troubleshooting</h2>
+      <div class="callout warn">
+        <strong>Red LED on the USB mic:</strong> On some USB microphones the red light means <strong>active / ON</strong>, while on others it means <strong>muted</strong>. Always confirm by testing voice capture in the Speech-to-Text page (or recording a short clip with <code>arecord</code>).
+      </div>
+      <div class="callout warn">
+        <strong>If the kiosk screen appears blank or stuck:</strong> Restart just the <code>tty1</code> kiosk session over SSH without rebooting the entire machine:
+        <pre><code>sudo systemctl restart getty@tty1</code></pre>
+      </div>
+
+      <h2>Summary</h2>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Verified Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>SSH Hostname</td><td><code>keshav@keshav.local</code> (DHCP IP moved to <code>192.168.68.112</code>)</td></tr>
+          <tr><td>USB Device ID</td><td><code>08bb:2902 Texas Instruments PCM2902 Audio Codec</code></td></tr>
+          <tr><td>ALSA Capture Card</td><td><code>card 1: USB PnP Sound Device</code> (<code>100% / +23.81 dB</code>, AGC <code>on</code>)</td></tr>
+          <tr><td>PipeWire Default Source</td><td><code>alsa_input.usb-C-Media_Electronics_Inc._USB_PnP_Sound_Device-00.analog-mono</code></td></tr>
+          <tr><td>Audio Output</td><td><code>Built-in Audio Analog Stereo</code> (unchanged)</td></tr>
+          <tr><td>Result</td><td>Working cleanly with Google Chrome Speech-to-Text kiosk</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout success">
+        <strong>Verified end-to-end result:</strong> USB microphone is detected automatically, locked as the persistent default input in WirePlumber, picked up by Google Chrome, and works cleanly with the Posiflex kiosk Speech-to-Text flow.
+      </div>
+
+      <div class="links">
+        <a href="../index.html">← Back to Handbook Index</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
