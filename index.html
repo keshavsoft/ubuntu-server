@@ -87,6 +87,12 @@
           <h3>USB Microphone Setup</h3>
           <p>Detecting the <code>PCM2902</code> USB mic, locking it as the persistent WirePlumber default source, <code>keshav.local</code> SSH tip, and <code>getty@tty1</code> refresh.</p>
         </a>
+
+        <a class="card" href="08-3-inch-caysn-80mm/index.html">
+          <span class="tag">08 · DONE</span>
+          <h3>3-Inch (80 mm) Caysn PSF-KP307</h3>
+          <p>Building <code>klirichek/zj-58</code> on Ubuntu 26.04 (CMake 4.2 + GCC flags), using native <code>zj80.ppd</code>, single-cut <code>EndOfJob</code> setup, and full 80 mm width.</p>
+        </a>
       </div>
 
       <h2>Final Architecture at a Glance</h2>
@@ -98,9 +104,9 @@
           <tr><td>OS &amp; Host</td><td>Ubuntu Server 26.04.1 LTS (<code>x86_64</code>) · <code>keshav@keshav.local</code> (DHCP: <code>192.168.68.112</code>)</td></tr>
           <tr><td>Touchscreen</td><td><code>eGalax Inc. eGalaxTouch P80H60</code> (<code>0eef:c000</code>) → <code>/dev/input/event4</code></td></tr>
           <tr><td>USB Microphone</td><td><code>Texas Instruments PCM2902 Audio Codec</code> (<code>08bb:2902</code>) → default WirePlumber source</td></tr>
-          <tr><td>Thermal Printer</td><td><code>GDMicroelectronics micro-printer</code> (<code>28e9:0289</code>) → <code>/dev/usb/lp3</code></td></tr>
-          <tr><td>Graphics Driver</td><td><code>/usr/lib/cups/filter/rastertozj</code> + <code>/usr/share/ppd/pos58.ppd</code></td></tr>
-          <tr><td>CUPS Queue</td><td><code>ThermalPrinter-GRAPHICS</code> (default) · <code>OptionCutter=True</code> · <code>CutMedia=EndOfPage</code> · <code>BlankSpace=False</code> · <code>FeedWhere=AfterPage</code> · <code>FeedDist=6feed21mm</code></td></tr>
+          <tr><td>Thermal Printer</td><td><code>GDMicroelectronics micro-printer</code> (<code>28e9:0289</code>) → <code>/dev/usb/lp3</code> (58 mm) · Upgraded to <code>Caysn PSF-KP307</code> (<code>4b43:3830</code>, 80 mm / 3-inch)</td></tr>
+          <tr><td>Graphics Driver</td><td><code>/usr/lib/cups/filter/rastertozj</code> + <code>~/zj-58/zj80.ppd</code> (80 mm) · (legacy: <code>pos58.ppd</code>)</td></tr>
+          <tr><td>CUPS Queue</td><td><code>Caysn80</code> (default, 80 mm) · <code>PageSize=X70MMY210MM</code> · <code>OptionCutter=True</code> · <code>CutMedia=EndOfJob</code> · <code>FeedDist=6feed21mm</code></td></tr>
           <tr><td>Speed Fix</td><td><code>sudo systemctl mask colord</code> (eliminated ~25–30s D-Bus timeout)</td></tr>
           <tr><td>Kiosk Stack</td><td><code>cage</code> + <code>seatd</code> + <code>google-chrome</code> (<code>--kiosk --kiosk-printing --ozone-platform=wayland</code>)</td></tr>
           <tr><td>Live Startup URL</td><td><code>https://keshavsoft.github.io/speech-to-text/</code> (auto-started on <code>tty1</code>)</td></tr>

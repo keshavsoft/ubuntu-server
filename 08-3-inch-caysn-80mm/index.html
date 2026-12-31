@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>08 · 3-Inch (80 mm) Caysn PSF-KP307 Printer | Posiflex Ubuntu Server</title>
+  <style>
+    :root{--ink:#182438;--muted:#64748b;--line:#dbe3ec;--blue:#173b61;--blue2:#245b86;--pale:#f3f7fb;--soft:#edf4fa;--green:#16734b;--amber:#9a5b12;--codebg:#0f172a;--codefg:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1120px;margin:30px auto;padding:0 18px 60px}
+    .shell{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px}
+    nav{display:flex;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding:0 0 14px;margin-bottom:22px;font-size:14px}
+    nav a{color:#205987;text-decoration:none;font-weight:650}
+    .hero{background:var(--blue);color:#fff;border-radius:14px;padding:28px 32px}
+    .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9d9e9;font-weight:800}
+    .hero h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0}
+    .hero p{color:#e2edf7;margin:8px 0 0}
+    h2{font-size:22px;line-height:1.25;margin:30px 0 10px;color:var(--ink)}
+    p{margin:8px 0}
+    .muted{color:var(--muted)}
+    .callout{background:var(--soft);border:1px solid #d7e4f0;border-left:4px solid var(--blue2);border-radius:10px;padding:14px 18px;margin:16px 0}
+    .callout.warn{background:#fdf3e6;border-color:#f2d6b0;border-left-color:var(--amber)}
+    .callout.success{background:#eefaf3;border-color:#c6ebd6;border-left-color:var(--green)}
+    pre{background:var(--codebg);color:var(--codefg);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 16px}
+    code{background:#eef3f8;padding:2px 6px;border-radius:5px;font-size:14px}
+    pre code{background:transparent;padding:0;color:inherit}
+    table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+    th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+    th{background:#f3f7fb;color:var(--blue)}
+    .links{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    @media(max-width:760px){.shell{padding:16px}.hero{padding:22px 20px}pre{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="shell">
+      <nav>
+        <a href="../index.html">← Handbook Index</a>
+        <a href="../07-usb-microphone/index.html">← 07: USB Microphone</a>
+        <a href="./README.md">Markdown Version</a>
+      </nav>
+
+      <header class="hero">
+        <div class="eyebrow">Document 08 · 3-Inch (80 mm) Thermal Printer</div>
+        <h1>Caysn PSF-KP307 (80 mm) Setup on Ubuntu 26.04</h1>
+        <p>Complete, tested guide for running a <strong>Caysn / Shreyans PSF-KP307</strong> (<code>4b43:3830</code>) 3-inch USB thermal receipt printer at full width with working auto-cutter and single-cut Chrome kiosk printing — without any vendor Linux driver.</p>
+      </header>
+
+      <div class="callout">
+        <strong>Why this works without a vendor Linux driver:</strong> Shreyans/Caysn only provides Windows and Mac drivers, and Ubuntu's <code>apt</code> repo has no 80 mm thermal driver. However, the open-source <code>klirichek/zj-58</code> repo already ships a native 80 mm PPD (<code>zj80.ppd</code>) whose <code>cupsModelNumber: 560</code> instructs the unmodified <code>rastertozj</code> filter to print full <strong>70 mm / 560 dots</strong> across 80 mm paper.
+      </div>
+
+      <h2>1. Detect the Printer via USB</h2>
+      <p>Plug the printer into a USB port on the Ubuntu server and verify detection:</p>
+      <pre><code>lsusb</code></pre>
+      <p class="muted">Observed output:</p>
+      <pre><code>Bus 001 Device 008: ID 4b43:3830 Caysn PSF-KP307</code></pre>
+      <p>Fetch its exact CUPS USB device URI:</p>
+      <pre><code>sudo lpinfo -v | grep -i usb</code></pre>
+      <p class="muted">Observed output (your serial number may differ):</p>
+      <pre><code>direct usb://Caysn/PSF-KP307?serial=3C34A1A593D0</code></pre>
+
+      <h2>2. Build &amp; Install <code>klirichek/zj-58</code> on Ubuntu 26.04</h2>
+      <p>Ubuntu 26.04 ships <strong>CMake 4.2+</strong> and a newer <strong>GCC</strong>, so pass the two compatibility flags below when configuring:</p>
+      <pre><code>sudo apt install -y git cmake build-essential libcups2-dev libcupsimage2-dev
+git clone https://github.com/klirichek/zj-58.git ~/zj-58
+cd ~/zj-58
+rm -rf ~/zj-58/build && mkdir ~/zj-58/build && cd ~/zj-58/build
+cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_C_FLAGS="-std=gnu17 -Wno-incompatible-pointer-types" ..
+cmake --build .
+sudo make install</code></pre>
+      <div class="callout warn">
+        <strong>Do NOT edit <code>rastertozj.c</code>:</strong> Manually replacing <code>384</code> with <code>576</code> in <code>rastertozj.c</code> corrupts its ESC/POS raster byte math and prints garbage characters. Leave the C source unmodified and let <code>zj80.ppd</code> set the dot width.
+      </div>
+
+      <h2>3. Add <code>Caysn80</code> with <code>zj80.ppd</code> &amp; Set as Default</h2>
+      <p>Replace the USB URI if your printer reports a different serial number:</p>
+      <pre><code>sudo lpadmin -p Caysn80 -E -v "usb://Caysn/PSF-KP307?serial=3C34A1A593D0" -P ~/zj-58/zj80.ppd
+sudo lpadmin -d Caysn80
+sudo systemctl restart cups</code></pre>
+      <p>If an old unplugged printer queue (such as <code>ThermalPrinter-GRAPHICS</code>) is still registered and intercepting Chrome print jobs, remove it:</p>
+      <pre><code>sudo lpadmin -x ThermalPrinter-GRAPHICS</code></pre>
+
+      <h2>4. Configure Auto-Cutter &amp; Prevent Double-Cutting</h2>
+      <p>Use a taller page height (<code>X70MMY210MM</code>) paired with <code>CutMedia=EndOfJob</code> so receipts with top/bottom CSS padding never split across two 65 mm pages and trigger two cuts:</p>
+      <pre><code>sudo lpoptions -p Caysn80 -o PageSize=X70MMY210MM -o OptionCutter=True -o CutMedia=EndOfJob -o FeedDist=6feed21mm</code></pre>
+      <p>Verify the active queue and options:</p>
+      <pre><code>lpstat -p -d
+lpoptions -l</code></pre>
+
+      <h2>5. Test Full 3-Inch Print Width</h2>
+      <pre><code>echo "123456789012345678901234567890123456789012345678" | lp</code></pre>
+      <p class="muted">You should get a full 3-inch wide line with minimal left margin, crisp characters, and a single clean cut at the end.</p>
+
+      <h2>6. Clear Chrome Cache &amp; Reboot</h2>
+      <p>Google Chrome caches printer paper sizes and stylesheets. After changing CUPS settings or web app CSS, clear the cache and reboot:</p>
+      <pre><code>rm -rf ~/.cache/google-chrome/* && sudo reboot</code></pre>
+
+      <h2>Lessons &amp; Quick Troubleshooting</h2>
+      <table>
+        <thead>
+          <tr><th>Problem</th><th>Cause</th><th>Fix</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Prints only 2 inches wide (48 mm)</td><td>Using <code>pos58.ppd</code> (<code>X48MM</code>, 136 pt printable area)</td><td>Switch queue to native <code>~/zj-58/zj80.ppd</code> (<code>X70MM</code>)</td></tr>
+          <tr><td>CMake configure error on Ubuntu 26.04</td><td>CMake 4.2 removed compatibility &lt; 3.5</td><td>Pass <code>-DCMAKE_POLICY_VERSION_MINIMUM=3.5</code></td></tr>
+          <tr><td>GCC error on <code>cancelJob</code> / <code>signal</code></td><td>Newer GCC enforces strict pointer/C23 rules</td><td>Pass <code>-DCMAKE_C_FLAGS="-std=gnu17 -Wno-incompatible-pointer-types"</code></td></tr>
+          <tr><td>Junk / garbage characters</td><td>Edited <code>pos58.ppd</code> or <code>rastertozj.c</code> manually</td><td>Build unmodified <code>rastertozj</code> + native <code>zj80.ppd</code>, power-cycle printer</td></tr>
+          <tr><td>Auto-cutter cuts <strong>twice</strong> per receipt</td><td><code>X70MMY65MM</code> + <code>CutMedia=EndOfPage</code> splits tall receipts into 2 pages</td><td>Set <code>PageSize=X70MMY210MM</code> and <code>CutMedia=EndOfJob</code></td></tr>
+          <tr><td>Chrome still prints to old printer</td><td>Unplugged queue still exists in CUPS</td><td>Run <code>sudo lpadmin -x ThermalPrinter-GRAPHICS</code> and restart Chrome</td></tr>
+          <tr><td><code>keshav.local</code> fails to resolve</td><td><code>avahi-daemon</code> stopped or router isolates 2.4/5 GHz mDNS</td><td>Run <code>sudo systemctl enable --now avahi-daemon</code>, or connect by IP</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Summary</h2>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Verified Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Printer Hardware</td><td><code>Caysn PSF-KP307</code> (<code>4b43:3830</code>)</td></tr>
+          <tr><td>CUPS USB URI</td><td><code>usb://Caysn/PSF-KP307?serial=3C34A1A593D0</code></td></tr>
+          <tr><td>Driver &amp; PPD</td><td><code>klirichek/zj-58</code> (unmodified <code>rastertozj</code>) + <code>~/zj-58/zj80.ppd</code> (<code>cupsModelNumber: 560</code>)</td></tr>
+          <tr><td>CUPS Queue</td><td><code>Caysn80</code> (default; old <code>ThermalPrinter-GRAPHICS</code> removed)</td></tr>
+          <tr><td>Printer Options</td><td><code>PageSize=X70MMY210MM</code> · <code>OptionCutter=True</code> · <code>CutMedia=EndOfJob</code> · <code>FeedDist=6feed21mm</code></td></tr>
+          <tr><td>Printable Width</td><td>70 mm / 560 dots across 80 mm (3-inch) thermal paper</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout success">
+        <strong>Verified end-to-end result:</strong> Full 3-inch (80 mm) crisp printing from both <code>lp</code> and Google Chrome kiosk mode with balanced margins, clean single auto-cut, and persistent settings across reboots.
+      </div>
+
+      <div class="links">
+        <a href="../index.html">← Back to Handbook Index</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
